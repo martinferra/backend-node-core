@@ -10,6 +10,8 @@ const envVarsSchema = Joi.object({
     .allow('development', 'production', 'test', 'provision')
     .default('development'),
   SERVER_PORT: Joi.number().default(4040),
+  LOG_MAX_SIZE: Joi.number().integer().default(1048576),
+  LOG_MAX_ENTRIES: Joi.number().integer().default(1000),
   MONGOOSE_DEBUG: Joi.boolean().when('NODE_ENV', {
     is: Joi.string().equal('development'),
     then: Joi.boolean().default(true),
@@ -36,6 +38,16 @@ const envVarsSchema = Joi.object({
   EMAIL_SMTP_DEFAULT_AUTH_PASS: Joi.string().description('SMTP auth pass for default'),
   BS_PORT: Joi.number().default(3000),
   ALLOW_USER_REGISTRATION: Joi.boolean().default(false),
+  WHATSAPP_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  WHATSAPP_API_VERSION: Joi.string().empty('').pattern(/^v\d+\.\d+$/).when('WHATSAPP_ENABLED', {
+    is: true, then: Joi.required(),
+  }),
+  WHATSAPP_PHONE_NUMBER_ID: Joi.string().empty('').pattern(/^\d+$/).when('WHATSAPP_ENABLED', {
+    is: true, then: Joi.required(),
+  }),
+  WHATSAPP_ACCESS_TOKEN: Joi.string().trim().empty('').when('WHATSAPP_ENABLED', {
+    is: true, then: Joi.required(),
+  }),
 })
   .unknown()
   .required();
@@ -48,6 +60,8 @@ if (error) {
 const config = {
   env: envVars.NODE_ENV,
   port: envVars.SERVER_PORT,
+  logMaxSize: envVars.LOG_MAX_SIZE,
+  logMaxEntries: envVars.LOG_MAX_ENTRIES,
   mongooseDebug: envVars.MONGOOSE_DEBUG,
   jwtSecret: envVars.JWT_SECRET,
   frontend: envVars.MEAN_FRONTEND,
@@ -88,6 +102,12 @@ const config = {
     },
   },
   allowUserRegistration: envVars.ALLOW_USER_REGISTRATION,
+  whatsapp: {
+    enabled: envVars.WHATSAPP_ENABLED,
+    apiVersion: envVars.WHATSAPP_API_VERSION,
+    phoneNumberId: envVars.WHATSAPP_PHONE_NUMBER_ID,
+    accessToken: envVars.WHATSAPP_ACCESS_TOKEN,
+  },
   browserSync: {
     port: envVars.BS_PORT
   }

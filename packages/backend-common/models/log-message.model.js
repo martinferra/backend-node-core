@@ -1,9 +1,6 @@
 const mongoose = require('mongoose');
 const modelFactory = require('./model.factory');
-
-// Capped collection limits (env vars with defaults)
-const LOG_MAX_SIZE = parseInt(process.env.LOG_MAX_SIZE, 10) || 1048576;
-const LOG_MAX_ENTRIES = parseInt(process.env.LOG_MAX_ENTRIES, 10) || 1000;
+const config = require('../../config/config');
 
 const LogMessageSchema = new mongoose.Schema(
   {
@@ -13,8 +10,8 @@ const LogMessageSchema = new mongoose.Schema(
   },
   {
     capped: {
-      size: LOG_MAX_SIZE,
-      max: LOG_MAX_ENTRIES,
+      size: config.logMaxSize,
+      max: config.logMaxEntries,
     },
   }
 );
