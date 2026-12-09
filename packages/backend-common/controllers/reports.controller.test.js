@@ -39,3 +39,31 @@ test('named ZIP responses are opt-in and survive the WebSocket BSON serializatio
   assert.equal(files.length, 1);
   assert.equal(await files[0].async('string'), 'PDF content');
 });
+
+test('report groups support sequential generation without changing the parallel default', async () => {
+  for (const [mode, expectedConcurrency] of [[undefined, 2], [true, 2], [false, 1]]) {
+    let active = 0;
+    let maxActive = 0;
+    const spec = {
+      fileBaseName: 'reports',
+      specArray: [1, 2].map(number => ({
+        reportType: 'pdf', fileBaseName: `report_${number}`, fileExt: 'pdf',
+        getData: async () => {
+          active++;
+          maxActive = Math.max(maxActive, active);
+          await new Promise(resolve => setImmediate(resolve));
+          active--;
+          return Buffer.from(`content ${number}`);
+        },
+      })),
+    };
+    if (mode !== undefined) spec.parallel = mode;
+    reports.setReportSpec(`concurrency-${mode}`, spec);
+
+    const result = await reports.getReport({ reportId: `concurrency-${mode}`, reportParams: [] });
+    const zip = await JSZip.loadAsync(result);
+    const files = Object.values(zip.files).filter(file => !file.dir);
+    assert.equal(maxActive, expectedConcurrency);
+    assert.deepEqual(await Promise.all(files.map(file => file.async('string'))), ['content 1', 'content 2']);
+  }
+});

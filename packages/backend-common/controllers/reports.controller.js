@@ -270,7 +270,8 @@ async function getReportsGroup(cb, spec, user, includeFileName, ...params) {
     const timestampStr = getTimestampString();
     const folderName = `${spec.fileBaseName}_${timestampStr}`;
     try {
-        const bufferArray = await async.parallel(
+        const runReports = spec.parallel === false ? async.series : async.parallel;
+        const bufferArray = await runReports(
             spec.specArray.map( _spec => cb => { 
                 getSingleReport(cb, _spec, user, ...params) 
             })
