@@ -4,6 +4,8 @@
         "packages/backend-common",
         "packages/common/*.js",
         "packages/config",
-        "../backend-custom"
-    ]
+        "../backend-custom",
+        "../.env"
+    ],
+    "ext": "js,mjs,cjs,json,env"
 }
